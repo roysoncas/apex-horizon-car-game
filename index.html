@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apex Horizon — Open World Car (WebGL)</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Driving HUD -->
+  <div id="driving-hud">
+    <!-- Top Left: District, Streaming & Score -->
+    <div class="hud-top-left glass-panel">
+      <div class="district-row">
+        <span id="hud-district" class="district-name">Downtown Core</span>
+        <span id="hud-chunks" class="pill-chip">4/4 CHUNKS</span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-cell">
+          <span class="stat-label">SCORE</span>
+          <span id="hud-score" class="stat-value accent-cyan">0</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">BEST</span>
+          <span id="hud-best" class="stat-value">0</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">CHECKPOINTS</span>
+          <span id="hud-checkpoints" class="stat-value">0</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">NEXT CP</span>
+          <span id="hud-cp-dist" class="stat-value accent-teal">134m</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Right: Quick Actions & Clock -->
+    <div class="hud-top-right">
+      <div class="glass-panel time-badge">
+        <span id="hud-time">17:30 DAY</span>
+      </div>
+      <div class="quick-actions">
+        <button id="btn-time-cycle" class="hud-btn" title="Cycle Time of Day (T)">TIME [T]</button>
+        <button id="btn-cam-cycle" class="hud-btn" title="Switch Camera (C)"><span id="hud-camera-mode">CHASE CAM</span> [C]</button>
+        <button id="btn-photo-open" class="hud-btn" title="Open Photo Mode (P)">PHOTO [P]</button>
+        <button id="btn-mute" class="hud-btn" title="Toggle Audio (M)">AUDIO ON</button>
+      </div>
+    </div>
+
+    <!-- Center Top: Toasts & Live Drift Combo -->
+    <div id="hud-toasts" class="hud-toasts"></div>
+    <div id="hud-drift-box" class="drift-box">
+      <div id="hud-drift-mult" class="drift-mult">1.5x DRIFT</div>
+      <div id="hud-drift-score" class="drift-score">+0</div>
+    </div>
+
+    <!-- Bottom Left: Rotating Radar Minimap -->
+    <div class="hud-bottom-left">
+      <canvas id="minimap-canvas" width="186" height="186"></canvas>
+      <div class="controls-strip glass-panel">
+        <span><b>WASD</b> Drive</span>
+        <span><b>SPACE</b> Drift</span>
+        <span><b>SHIFT</b> Boost</span>
+        <span><b>R</b> Reset</span>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Speedometer, Gear & RPM Bar -->
+    <div class="hud-bottom-right glass-panel speedo-panel">
+      <div class="speedo-top">
+        <div class="speed-readout">
+          <span id="hud-speed" class="speed-num">0</span>
+          <span class="speed-unit">KM/H</span>
+        </div>
+        <div id="hud-gear" class="gear-badge">G1</div>
+      </div>
+      <div class="rpm-track">
+        <div id="hud-rpm-fill" class="rpm-fill"></div>
+      </div>
+      <div class="rpm-labels">
+        <span>RPM</span>
+        <span>REDLINE</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Mode HUD (shown when pressing P) -->
+  <div id="photo-hud" class="photo-hud hidden">
+    <div class="photo-banner glass-panel">
+      <div class="photo-title">PHOTO MODE — TIME FROZEN</div>
+      <div class="photo-hints">
+        <span><b>WASD</b> Fly</span>
+        <span><b>Q / E</b> Down / Up</span>
+        <span><b>Drag Mouse</b> Look</span>
+        <span><b>Shift</b> Fast</span>
+      </div>
+      <div class="photo-sliders">
+        <label>
+          Time of Day
+          <input id="photo-time-slider" type="range" min="0" max="24" step="0.1" value="17.5" />
+        </label>
+        <label>
+          Lens FOV
+          <input id="photo-fov-slider" type="range" min="30" max="105" step="1" value="64" />
+        </label>
+      </div>
+      <div class="photo-actions">
+        <button id="btn-photo-capture" class="primary-btn">CAPTURE PNG</button>
+        <button id="btn-photo-exit" class="hud-btn">RESUME [P]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Welcome / Start Overlay -->
+  <div id="start-overlay" class="start-overlay">
+    <div class="start-card glass-panel">
+      <div class="start-eyebrow">OPEN WORLD DRIVING • WEBGL EDITION</div>
+      <h1>APEX HORIZON</h1>
+      <p class="start-subtitle">
+        Explore 4 streaming city districts with arcade-sim drift physics, living traffic AI,
+        dynamic golden-hour to midnight lighting, checkpoints, and free-fly Photo Mode.
+      </p>
+
+      <div class="paint-picker">
+        <span class="paint-label">VEHICLE PAINT</span>
+        <div class="paint-swatches">
+          <button class="paint-swatch active" data-color="e63946" style="background:#e63946" title="Racing Crimson"></button>
+          <button class="paint-swatch" data-color="0ea5e9" style="background:#0ea5e9" title="Cyber Blue"></button>
+          <button class="paint-swatch" data-color="f59e0b" style="background:#f59e0b" title="Solar Gold"></button>
+          <button class="paint-swatch" data-color="10b981" style="background:#10b981" title="Emerald GT"></button>
+          <button class="paint-swatch" data-color="e2e8f0" style="background:#e2e8f0" title="Pearl White"></button>
+          <button class="paint-swatch" data-color="8b5cf6" style="background:#8b5cf6" title="Midnight Violet"></button>
+        </div>
+      </div>
+
+      <div class="keybind-grid">
+        <div><kbd>W A S D</kbd> or <kbd>Arrows</kbd> Drive</div>
+        <div><kbd>Space</kbd> Handbrake Drift</div>
+        <div><kbd>Shift</kbd> Nitro Boost</div>
+        <div><kbd>P</kbd> Photo Mode</div>
+        <div><kbd>C</kbd> Camera View</div>
+        <div><kbd>T</kbd> Skip Time of Day</div>
+      </div>
+
+      <button id="btn-start" class="primary-btn start-btn">START DRIVING</button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

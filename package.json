@@ -1,0 +1,9 @@
+{
+  "name": "apex-horizon-car-game",
+  "version": "1.0.0",
+  "description": "3D Three.js Open-World Driving Game (WebGL)",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "MIT"
+}
